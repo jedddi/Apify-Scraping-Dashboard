@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Firecrawl Scraper · Apify Tools</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #0f1117; --surface: #181b24; --surface-2: #1e222d; --border: #272b37;
+      --text: #d7dbe3; --muted: #8b91a1;
+      --fc: #5eead4;   /* firecrawl / teal */
+      --ap: #818cf8;   /* apify / indigo */
+      --grid: rgba(94, 234, 212, 0.05);
+      --ok: #4ade80; --warn: #f0a830; --err: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6;
+      background-image:
+        repeating-linear-gradient(0deg, var(--grid) 0 1px, transparent 1px 40px),
+        repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 40px),
+        radial-gradient(ellipse at top, #161a24 0%, var(--bg) 55%);
+    }
+    h1 { font-family: "Barlow Condensed", sans-serif; font-size: 56px; font-weight: 700; line-height: 1; }
+    h2 { font-family: "Barlow Condensed", sans-serif; font-size: 22px; font-weight: 600; letter-spacing: 0.03em; }
+    main { max-width: 820px; margin: 0 auto; padding: 56px 32px 96px; }
+    .eyebrow { color: var(--fc); letter-spacing: 0.2em; text-transform: uppercase; font-size: 13px; }
+    .lead { color: var(--muted); margin: 14px 0 36px; max-width: 600px; font-size: 14px; }
+    a.back { color: var(--fc); text-decoration: none; font-size: 13px; }
+    a.back:hover { text-decoration: underline; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--fc);
+      border-radius: 12px; padding: 24px; margin-bottom: 24px;
+    }
+    .card.apify { border-left-color: var(--ap); }
+    label { display: block; font-size: 12px; color: var(--muted); letter-spacing: 0.08em;
+      text-transform: uppercase; margin: 0 0 7px; }
+    input {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 11px 13px; font-family: inherit; font-size: 14px; margin-bottom: 16px;
+    }
+    input:focus { outline: none; border-color: var(--fc); }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .check { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--muted);
+      margin: 4px 0 16px; cursor: pointer; }
+    .check input { width: auto; margin: 0; accent-color: var(--ap); }
+
+    button {
+      background: var(--fc); color: #08110f; border: none; border-radius: 8px;
+      padding: 11px 22px; font-family: inherit; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: filter 0.15s ease;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.08); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .status-row { display: flex; align-items: center; gap: 12px; margin: 14px 0 16px; min-height: 26px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700;
+      letter-spacing: 0.06em; padding: 4px 11px; border-radius: 999px; text-transform: uppercase;
+    }
+    .badge .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .badge.idle    { color: var(--muted); background: #ffffff0d; }
+    .badge.running { color: var(--warn);  background: #f0a8301a; }
+    .badge.running .dot { animation: blink 1s infinite; }
+    .badge.done    { color: var(--ok);    background: #4ade801a; }
+    .badge.error   { color: var(--err);   background: #f871711a; }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+    .spinner { width: 15px; height: 15px; border: 2px solid #ffffff33; border-top-color: var(--fc);
+      border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab { font-size: 12px; padding: 5px 12px; border-radius: 7px; cursor: pointer;
+      border: 1px solid var(--border); color: var(--muted); background: transparent; }
+    .tab.active { color: var(--text); border-color: var(--fc); background: #5eead411; }
+
+    pre {
+      background: #0c0e14; border: 1px solid var(--border); border-radius: 8px; padding: 16px;
+      overflow: auto; max-height: 460px; font-size: 12.5px; color: #c8cdd8; white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .markdown { background: #0c0e14; border: 1px solid var(--border); border-radius: 8px; padding: 18px 20px;
+      max-height: 460px; overflow: auto; font-size: 13.5px; }
+    .markdown h1,.markdown h2,.markdown h3 { font-family: inherit; font-weight: 700; margin: 10px 0 6px; }
+    .markdown a { color: var(--fc); }
+    .empty { color: var(--muted); font-size: 13px; }
+    .meta { font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+    .meta code { color: var(--fc); }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="index.html">← back to dashboard</a>
+    <p class="eyebrow" style="margin-top: 24px">03 · Tool</p>
+    <h1>Firecrawl Scraper</h1>
+    <p class="lead">
+      Turn any URL into clean markdown via <code>POST /api/firecrawl/scrape</code>. Optionally
+      feed the scraped page straight into an Apify actor — the Step 4 flow, end to end.
+    </p>
+
+    <!-- INPUT -->
+    <div class="card">
+      <label for="url">URL</label>
+      <input id="url" type="text" value="https://example.com" placeholder="https://…" />
+
+      <label class="check">
+        <input type="checkbox" id="feedApify" />
+        Also send the scraped content to an Apify actor (optional)
+      </label>
+      <div id="apifyConfig" style="display:none">
+        <label for="feedActorId">Apify Actor ID</label>
+        <input id="feedActorId" type="text" value="apify~hello-world" placeholder="apify~hello-world" />
+      </div>
+
+      <button id="scrapeBtn">Scrape with Firecrawl</button>
+    </div>
+
+    <!-- FIRECRAWL RESULTS -->
+    <div class="card">
+      <h2>Firecrawl Result</h2>
+      <div class="status-row">
+        <span id="fcBadge" class="badge idle"><span class="dot"></span> idle</span>
+        <span id="fcSpin" style="display:none"><span class="spinner"></span></span>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-view="markdown">Markdown</button>
+        <button class="tab" data-view="json">Raw JSON</button>
+      </div>
+      <div id="fcMarkdown" class="markdown"><span class="empty">Scrape a URL to see the page content here.</span></div>
+      <pre id="fcJson" style="display:none"><span class="empty">Raw response.</span></pre>
+    </div>
+
+    <!-- APIFY RESULTS (only when feed is enabled) -->
+    <div class="card apify" id="apifySection" style="display:none">
+      <h2>Apify Result</h2>
+      <div class="status-row">
+        <span id="apBadge" class="badge idle"><span class="dot"></span> idle</span>
+        <span id="apSpin" style="display:none"><span class="spinner"></span></span>
+        <span id="apMeta" class="meta" style="margin:0"></span>
+      </div>
+      <pre id="apJson"><span class="empty">Waiting for Firecrawl…</span></pre>
+    </div>
+  </main>
+
+  <script>
+    const BACKEND = "http://localhost:3001";
+    const $ = (id) => document.getElementById(id);
+    const TERMINAL = ["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"];
+
+    // toggle optional Apify config
+    $("feedApify").addEventListener("change", (e) => {
+      $("apifyConfig").style.display = e.target.checked ? "block" : "none";
+    });
+
+    // tab switching for firecrawl result
+    document.querySelectorAll(".tab").forEach((t) => {
+      t.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((x) => x.classList.remove("active"));
+        t.classList.add("active");
+        const json = t.dataset.view === "json";
+        $("fcJson").style.display = json ? "block" : "none";
+        $("fcMarkdown").style.display = json ? "none" : "block";
+      });
+    });
+
+    function badge(el, kind, text) {
+      el.className = "badge " + kind;
+      el.innerHTML = '<span class="dot"></span> ' + text;
+    }
+    function escapeHtml(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+    // very small markdown → HTML (headings, links, paragraphs) for a readable preview
+    function miniMarkdown(md) {
+      return escapeHtml(md)
+        .replace(/^### (.*)$/gm, "<h3>$1</h3>")
+        .replace(/^## (.*)$/gm, "<h2>$1</h2>")
+        .replace(/^# (.*)$/gm, "<h1>$1</h1>")
+        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+        .replace(/\n{2,}/g, "<br><br>");
+    }
+
+    async function pollApify(runId, attempt = 0) {
+      $("apMeta").innerHTML = 'run <code>' + runId + '</code> · poll #' + (attempt + 1);
+      let res;
+      try { res = await fetch(BACKEND + "/api/apify/run/" + encodeURIComponent(runId)); }
+      catch (e) { badge($("apBadge"), "error", "network error"); $("apSpin").style.display = "none";
+        $("apJson").textContent = JSON.stringify({ error: String(e) }, null, 2); return; }
+      const json = await res.json();
+      const run = json.data || json;
+      $("apJson").textContent = JSON.stringify(json, null, 2);
+      const status = run.status || "UNKNOWN";
+      if (TERMINAL.includes(status)) {
+        $("apSpin").style.display = "none";
+        badge($("apBadge"), status === "SUCCEEDED" ? "done" : "error", status.toLowerCase());
+      } else {
+        badge($("apBadge"), "running", status.toLowerCase());
+        setTimeout(() => pollApify(runId, attempt + 1), 2000);
+      }
+    }
+
+    $("scrapeBtn").addEventListener("click", async () => {
+      const url = $("url").value.trim();
+      if (!url) { badge($("fcBadge"), "error", "url required"); return; }
+      const feed = $("feedApify").checked;
+      const actorId = $("feedActorId").value.trim();
+
+      $("scrapeBtn").disabled = true;
+      $("fcSpin").style.display = "inline-block";
+      badge($("fcBadge"), "running", "scraping");
+      $("fcMarkdown").innerHTML = '<span class="empty">Scraping…</span>';
+      $("fcJson").innerHTML = "";
+
+      let res, json;
+      try {
+        res = await fetch(BACKEND + "/api/firecrawl/scrape", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, formats: ["markdown"] }),
+        });
+        json = await res.json();
+      } catch (e) {
+        badge($("fcBadge"), "error", "network error"); $("fcSpin").style.display = "none";
+        $("scrapeBtn").disabled = false; $("fcJson").textContent = JSON.stringify({ error: String(e) }, null, 2);
+        return;
+      }
+
+      $("fcSpin").style.display = "none";
+      $("fcJson").textContent = JSON.stringify(json, null, 2);
+      const md = json && json.data && json.data.markdown;
+      if (res.ok && md) {
+        badge($("fcBadge"), "done", "completed");
+        $("fcMarkdown").innerHTML = miniMarkdown(md);
+      } else {
+        badge($("fcBadge"), "error", "scrape failed");
+        $("fcMarkdown").innerHTML = '<span class="empty">No markdown returned — see Raw JSON.</span>';
+      }
+
+      // ---- Optional: feed scraped content into an Apify actor (Step 4 flow) ----
+      if (feed && md && actorId) {
+        $("apifySection").style.display = "block";
+        $("apSpin").style.display = "inline-block";
+        badge($("apBadge"), "running", "starting");
+        $("apJson").innerHTML = '<span class="empty">Sending scraped content to ' + actorId + '…</span>';
+        try {
+          const runRes = await fetch(BACKEND + "/api/apify/run", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ actorId, input: { sourceUrl: url, content: md } }),
+          });
+          const runJson = await runRes.json();
+          $("apJson").textContent = JSON.stringify(runJson, null, 2);
+          const run = runJson.data || runJson;
+          if (runRes.ok && run.id) { pollApify(run.id); }
+          else { badge($("apBadge"), "error", "failed to start"); $("apSpin").style.display = "none"; }
+        } catch (e) {
+          badge($("apBadge"), "error", "network error"); $("apSpin").style.display = "none";
+          $("apJson").textContent = JSON.stringify({ error: String(e) }, null, 2);
+        }
+      }
+
+      $("scrapeBtn").disabled = false;
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apify Tools</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      /* Muted slate theme */
+      --bg: #0f1117;
+      --bg-2: #0c0e14;
+      --surface: #181b24;
+      --surface-2: #1e222d;
+      --border: #272b37;
+      --text: #d7dbe3;
+      --muted: #8b91a1;
+      --accent: #818cf8;   /* indigo */
+      --accent-2: #c084fc; /* violet */
+      --teal: #5eead4;
+      --grid: rgba(129, 140, 248, 0.05);
+      --ok: #4ade80;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      /* Subtle grid background using repeating gradients */
+      background-image:
+        repeating-linear-gradient(0deg, var(--grid) 0 1px, transparent 1px 40px),
+        repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 40px),
+        radial-gradient(ellipse at top, #161a24 0%, var(--bg) 55%);
+    }
+
+    h1, h2, h3, .eyebrow, .nav-name {
+      font-family: "Barlow Condensed", sans-serif;
+      letter-spacing: 0.02em;
+    }
+
+    /* ---- Sticky nav ---- */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 32px;
+      background: rgba(12, 14, 20, 0.82);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-name {
+      font-size: 24px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .nav-name span { color: var(--accent); }
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.5);
+    }
+    .dot.online {
+      background: var(--ok);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%   { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.5); }
+      70%  { box-shadow: 0 0 0 8px rgba(74, 222, 128, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+    }
+
+    /* ---- Layout ---- */
+    main { max-width: 980px; margin: 0 auto; padding: 0 32px 80px; }
+
+    /* ---- Hero ---- */
+    .hero { padding: 80px 0 56px; }
+    .hero .kicker {
+      font-size: 13px;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .hero h1 {
+      font-size: clamp(44px, 8vw, 84px);
+      line-height: 0.96;
+      font-weight: 700;
+      margin: 14px 0 18px;
+    }
+    .hero h1 em {
+      font-style: normal;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      max-width: 560px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    /* ---- Card grid (2x2) ---- */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      position: relative;
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--card-accent, var(--accent));
+      border-radius: 12px;
+      padding: 26px 26px 30px;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      background: var(--surface-2);
+      border-left-color: var(--card-accent, var(--accent));
+    }
+    .card .eyebrow {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      color: var(--card-accent, var(--accent));
+    }
+    .card h3 {
+      font-size: 28px;
+      font-weight: 600;
+      margin: 6px 0 10px;
+    }
+    .card p { color: var(--muted); font-size: 13.5px; }
+    .card .arrow {
+      margin-top: 18px;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+    }
+    .card:hover .arrow { color: var(--card-accent, var(--accent)); }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 24px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ---- Data Reader ---- */
+    .data-reader { margin-top: 72px; --card-accent: var(--teal); }
+    .data-reader h2 {
+      font-size: 40px; font-weight: 700; margin: 8px 0 10px;
+    }
+    .data-reader .eyebrow {
+      font-size: 13px; letter-spacing: 0.25em; text-transform: uppercase; color: var(--teal);
+    }
+    .dr-lead { color: var(--muted); font-size: 14px; max-width: 600px; margin-bottom: 24px; }
+    .dr-hint { font-size: 11px; color: var(--muted); }
+    .data-reader code { color: var(--teal); }
+
+    .dropzone {
+      background: var(--surface); border: 1.5px dashed var(--border);
+      border-radius: 12px; padding: 40px 24px; text-align: center;
+      color: var(--muted); font-size: 14px; transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .dropzone.dragover { border-color: var(--teal); background: var(--surface-2); color: var(--text); }
+    .dropzone p { margin: 0; }
+    .dropzone p + p { margin-top: 8px; }
+    .dropzone .link { color: var(--teal); cursor: pointer; text-decoration: underline; }
+
+    .spinner {
+      width: 16px; height: 16px; border: 2px solid #ffffff33; border-top-color: var(--teal);
+      border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; margin: 14px 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #drPanel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-left: 3px solid var(--teal); border-radius: 12px; padding: 24px; margin-top: 20px;
+    }
+
+    /* stats bar */
+    .stats-bar { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+    .stat {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 16px; min-width: 120px; flex: 1;
+    }
+    .stat .val {
+      font-family: "Barlow Condensed", sans-serif; font-size: 26px; font-weight: 700; color: var(--text);
+      line-height: 1;
+    }
+    .stat .val.accent { color: var(--teal); }
+    .stat .lbl {
+      font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 6px;
+    }
+
+    /* controls */
+    .dr-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    #drFilter {
+      flex: 1; min-width: 200px; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 13px; font-family: inherit; font-size: 14px;
+    }
+    #drFilter:focus { outline: none; border-color: var(--teal); }
+    .dr-meta { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .dr-actions { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+    .data-reader button.ghost {
+      background: transparent; color: var(--teal); border: 1px solid var(--teal); border-radius: 8px;
+      padding: 9px 16px; font-family: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
+      cursor: pointer; transition: filter 0.15s ease;
+    }
+    .data-reader button.ghost:hover:not(:disabled) { filter: brightness(1.15); }
+    .data-reader button.ghost:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* column toggle */
+    .col-toggle { margin-bottom: 14px; }
+    .col-toggle summary {
+      cursor: pointer; font-size: 12px; color: var(--muted); letter-spacing: 0.06em;
+      text-transform: uppercase; padding: 6px 0;
+    }
+    .col-toggle summary:hover { color: var(--teal); }
+    #colChecks { display: flex; flex-wrap: wrap; gap: 10px 18px; padding: 10px 2px 4px; }
+    #colChecks label {
+      display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text);
+      cursor: pointer; text-transform: none; letter-spacing: 0;
+    }
+    #colChecks input { width: auto; cursor: pointer; accent-color: var(--teal); }
+
+    /* table */
+    .data-reader .table-wrap { overflow: auto; max-height: 560px; border: 1px solid var(--border); border-radius: 10px; }
+    .data-reader table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .data-reader th, .data-reader td {
+      text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top;
+      white-space: nowrap; max-width: 360px; overflow: hidden; text-overflow: ellipsis;
+    }
+    .data-reader th {
+      font-family: "Barlow Condensed", sans-serif; font-size: 14px; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--muted); background: var(--surface-2);
+      position: sticky; top: 0; cursor: pointer; user-select: none; z-index: 1;
+    }
+    .data-reader th:hover { color: var(--teal); }
+    .data-reader th .arrow { color: var(--teal); margin-left: 4px; font-size: 11px; }
+    .data-reader td.num { color: var(--teal); text-align: right; }
+    .data-reader th.num { text-align: right; }
+    .data-reader tbody tr:hover td { background: #5eead40d; }
+    .data-reader .empty { color: var(--muted); font-size: 13px; padding: 16px 0; }
+    #capNote { margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="nav-name">Apify<span>.</span>Tools</div>
+    <div class="status">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">checking backend…</span>
+    </div>
+  </nav>
+
+  <main>
+    <section class="hero">
+      <div class="kicker">// scrape · run · extract</div>
+      <h1>Run actors.<br />Scrape the <em>open web</em>.</h1>
+      <p>
+        A control panel for your Apify actors and Firecrawl jobs — secrets stay
+        server-side, results come back clean. Pick a tool to get started.
+      </p>
+    </section>
+
+    <section class="grid">
+      <a class="card" href="apify-runner.html" style="--card-accent: #818cf8">
+        <div class="eyebrow">01</div>
+        <h3>Apify Actor Runner</h3>
+        <p>Kick off any Apify actor by ID with a custom JSON input payload.</p>
+        <div class="arrow">OPEN →</div>
+      </a>
+
+      <a class="card" href="run-status.html" style="--card-accent: #c084fc">
+        <div class="eyebrow">02</div>
+        <h3>Run Status Checker</h3>
+        <p>Paste a run ID to poll its status, stats, and dataset details.</p>
+        <div class="arrow">OPEN →</div>
+      </a>
+
+      <a class="card" href="firecrawl.html" style="--card-accent: #5eead4">
+        <div class="eyebrow">03</div>
+        <h3>Firecrawl Scraper</h3>
+        <p>Turn any URL into clean markdown or structured content in one call.</p>
+        <div class="arrow">OPEN →</div>
+      </a>
+
+      <a class="card" href="reddit-trend-finder.html" style="--card-accent: #ff4500">
+        <div class="eyebrow">04</div>
+        <h3>Trend Finder</h3>
+        <p>Find trending Reddit posts by keyword — sort, browse, and export to CSV.</p>
+        <div class="arrow">OPEN →</div>
+      </a>
+
+      <a class="card" href="youtube-spy.html" style="--card-accent: #ff0000">
+        <div class="eyebrow">05</div>
+        <h3>YouTube Spy</h3>
+        <p>Find high-performing YouTube videos by keyword or trending — stats, table, CSV.</p>
+        <div class="arrow">OPEN →</div>
+      </a>
+
+      <a class="card" href="linkedin-spy.html" style="--card-accent: #0a66c2">
+        <div class="eyebrow">06</div>
+        <h3>LinkedIn Spy</h3>
+        <p>Find real LinkedIn posts by keyword or hashtag — study hooks, copy text, CSV export.</p>
+        <div class="arrow">OPEN →</div>
+      </a>
+
+      <a class="card" href="shopee-spy.html" style="--card-accent: #ee4d2d">
+        <div class="eyebrow">07</div>
+        <h3>Shopee Spy</h3>
+        <p>Find real Shopee PH product listings by keyword — prices, descriptions, table/card views, CSV.</p>
+        <div class="arrow">OPEN →</div>
+      </a>
+    </section>
+
+    <section class="data-reader" id="dataReader">
+      <div class="eyebrow">// load · inspect · export</div>
+      <h2>Data Reader</h2>
+      <p class="dr-lead">
+        Drop in any CSV from your scrapers (or anywhere) to inspect, filter, sort, and
+        re-export it — all in your browser. Nothing is uploaded; parsing happens client-side.
+      </p>
+
+      <div id="dropZone" class="dropzone">
+        <p>Drag &amp; drop a CSV here, or
+          <label class="link">browse<input id="fileInput" type="file" accept=".csv,text/csv" hidden /></label>
+        </p>
+        <p class="dr-hint" id="fileName"></p>
+      </div>
+      <div style="text-align:center"><span id="parseSpinner" class="spinner" style="display:none"></span></div>
+
+      <div id="drPanel" style="display:none">
+        <div class="stats-bar" id="statsBar"></div>
+
+        <div class="dr-controls">
+          <input id="drFilter" type="text" placeholder="Filter all columns…" />
+          <span id="rowCount" class="dr-meta"></span>
+          <span class="dr-actions">
+            <button id="copyBtn" class="ghost">Copy for Google Sheets</button>
+            <button id="exportBtn" class="ghost">Export Filtered CSV</button>
+            <button id="clearBtn" class="ghost">Clear</button>
+          </span>
+        </div>
+
+        <details class="col-toggle">
+          <summary>Columns</summary>
+          <div id="colChecks"></div>
+        </details>
+
+        <div class="table-wrap">
+          <table id="drTable">
+            <thead id="drHead"></thead>
+            <tbody id="drBody"></tbody>
+          </table>
+        </div>
+        <p id="capNote" class="dr-hint"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>Apify Tools · backend on :3001 · frontend on :3000</footer>
+
+  <script>
+    // Tiny health check to flip the status dot when the backend is reachable.
+    const BACKEND = "http://localhost:3001";
+    const dot = document.getElementById("statusDot");
+    const txt = document.getElementById("statusText");
+    fetch(BACKEND + "/", { method: "GET" })
+      .then((r) => {
+        if (r.ok) {
+          dot.classList.add("online");
+          txt.textContent = "backend online";
+        } else {
+          txt.textContent = "backend error";
+        }
+      })
+      .catch(() => {
+        txt.textContent = "backend offline";
+      });
+
+    /* ============================================================
+       Data Reader — client-side CSV viewer
+       ============================================================ */
+    (function () {
+      const RENDER_CAP = 1000;
+
+      // --- state ---
+      let headers = [];        // string[]
+      let rows = [];           // string[][] (full dataset, padded to headers.length)
+      let numericCols = new Set();
+      let hiddenCols = new Set();
+      let sortCol = -1;        // -1 = no sort (original order)
+      let sortDir = 1;         // 1 asc, -1 desc
+      let loadedName = "data"; // base name for exports
+
+      // --- elements ---
+      const dropZone = document.getElementById("dropZone");
+      const fileInput = document.getElementById("fileInput");
+      const fileNameEl = document.getElementById("fileName");
+      const parseSpinner = document.getElementById("parseSpinner");
+      const panel = document.getElementById("drPanel");
+      const statsBar = document.getElementById("statsBar");
+      const filterInput = document.getElementById("drFilter");
+      const rowCountEl = document.getElementById("rowCount");
+      const colChecks = document.getElementById("colChecks");
+      const drHead = document.getElementById("drHead");
+      const drBody = document.getElementById("drBody");
+      const capNote = document.getElementById("capNote");
+      const copyBtn = document.getElementById("copyBtn");
+      const exportBtn = document.getElementById("exportBtn");
+      const clearBtn = document.getElementById("clearBtn");
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (c) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+        }[c]));
+      }
+
+      // --- CSV parsing (handles quoted fields, "" escapes, newlines in quotes) ---
+      function parseCsv(text) {
+        const out = [];
+        let row = [];
+        let field = "";
+        let inQuotes = false;
+        let i = 0;
+        const n = text.length;
+        // Strip a leading UTF-8 BOM if present.
+        if (text.charCodeAt(0) === 0xfeff) i = 1;
+
+        while (i < n) {
+          const ch = text[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (text[i + 1] === '"') { field += '"'; i += 2; continue; }
+              inQuotes = false; i++; continue;
+            }
+            field += ch; i++; continue;
+          }
+          if (ch === '"') { inQuotes = true; i++; continue; }
+          if (ch === ",") { row.push(field); field = ""; i++; continue; }
+          if (ch === "\r") { i++; continue; } // handled by \n
+          if (ch === "\n") { row.push(field); out.push(row); row = []; field = ""; i++; continue; }
+          field += ch; i++;
+        }
+        // flush last field/row
+        row.push(field);
+        out.push(row);
+        // Drop a trailing empty line (common at end of file).
+        if (out.length && out[out.length - 1].length === 1 && out[out.length - 1][0] === "") {
+          out.pop();
+        }
+        return out;
+      }
+
+      // Parse a cell as a number. Allows thousands commas, leading $/₱, %, leading +/-.
+      // Returns NaN when the cell is not a clean number.
+      function numFromCell(v) {
+        const s = String(v).trim();
+        if (s === "") return NaN;
+        const cleaned = s.replace(/[$₱€£,%\s]/g, "");
+        if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(cleaned)) return NaN;
+        const num = parseFloat(cleaned);
+        return Number.isFinite(num) ? num : NaN;
+      }
+
+      function detectNumericCols() {
+        numericCols = new Set();
+        for (let c = 0; c < headers.length; c++) {
+          let hasValue = false;
+          let allNum = true;
+          for (let r = 0; r < rows.length; r++) {
+            const cell = rows[r][c];
+            if (cell == null || String(cell).trim() === "") continue;
+            hasValue = true;
+            if (Number.isNaN(numFromCell(cell))) { allNum = false; break; }
+          }
+          if (hasValue && allNum) numericCols.add(c);
+        }
+      }
+
+      // --- stats ---
+      function renderStats() {
+        const totalCells = rows.length * headers.length;
+        let empty = 0;
+        for (let r = 0; r < rows.length; r++) {
+          for (let c = 0; c < headers.length; c++) {
+            if (rows[r][c] == null || String(rows[r][c]).trim() === "") empty++;
+          }
+        }
+        const pctEmpty = totalCells ? Math.round((empty / totalCells) * 100) : 0;
+
+        // average of first numeric column
+        const firstNum = headers.findIndex((_, c) => numericCols.has(c));
+        let avgStr = "—", avgLbl = "avg (no numeric col)";
+        if (firstNum !== -1) {
+          let sum = 0, count = 0;
+          for (let r = 0; r < rows.length; r++) {
+            const v = numFromCell(rows[r][firstNum]);
+            if (!Number.isNaN(v)) { sum += v; count++; }
+          }
+          if (count) {
+            const avg = sum / count;
+            avgStr = (Math.abs(avg) >= 1000 || Number.isInteger(avg))
+              ? avg.toLocaleString(undefined, { maximumFractionDigits: 2 })
+              : avg.toFixed(2);
+          }
+          avgLbl = "avg · " + headers[firstNum];
+        }
+
+        const cards = [
+          { val: rows.length.toLocaleString(), lbl: "rows", accent: true },
+          { val: String(headers.length), lbl: "columns", accent: true },
+          { val: pctEmpty + "%", lbl: "empty cells" },
+          { val: avgStr, lbl: avgLbl },
+        ];
+        statsBar.innerHTML = cards.map((s) =>
+          '<div class="stat"><div class="val' + (s.accent ? " accent" : "") + '">' +
+          escapeHtml(s.val) + '</div><div class="lbl">' + escapeHtml(s.lbl) + "</div></div>"
+        ).join("");
+      }
+
+      // --- column checkboxes ---
+      function renderColChecks() {
+        colChecks.innerHTML = headers.map((h, c) =>
+          '<label><input type="checkbox" data-col="' + c + '"' +
+          (hiddenCols.has(c) ? "" : " checked") + " /> " + escapeHtml(h || "(col " + (c + 1) + ")") + "</label>"
+        ).join("");
+        colChecks.querySelectorAll("input[type=checkbox]").forEach((cb) => {
+          cb.addEventListener("change", () => {
+            const c = Number(cb.dataset.col);
+            if (cb.checked) hiddenCols.delete(c); else hiddenCols.add(c);
+            render();
+          });
+        });
+      }
+
+      // --- filtering + sorting ---
+      function filteredRows() {
+        const q = filterInput.value.trim().toLowerCase();
+        let result = rows;
+        if (q) {
+          result = rows.filter((row) => row.some((cell) => String(cell).toLowerCase().includes(q)));
+        } else {
+          result = rows.slice();
+        }
+        if (sortCol !== -1) {
+          const isNum = numericCols.has(sortCol);
+          result = result.slice().sort((a, b) => {
+            const av = a[sortCol] == null ? "" : a[sortCol];
+            const bv = b[sortCol] == null ? "" : b[sortCol];
+            if (isNum) {
+              const an = numFromCell(av), bn = numFromCell(bv);
+              const aBad = Number.isNaN(an), bBad = Number.isNaN(bn);
+              if (aBad && bBad) return 0;
+              if (aBad) return 1;   // empties/non-numbers sink
+              if (bBad) return -1;
+              return (an - bn) * sortDir;
+            }
+            return String(av).localeCompare(String(bv), undefined, { numeric: true }) * sortDir;
+          });
+        }
+        return result;
+      }
+
+      function visibleColIndexes() {
+        const out = [];
+        for (let c = 0; c < headers.length; c++) if (!hiddenCols.has(c)) out.push(c);
+        return out;
+      }
+
+      // --- render ---
+      function renderHead() {
+        const cols = visibleColIndexes();
+        drHead.innerHTML = "<tr>" + cols.map((c) => {
+          const arrow = c === sortCol ? '<span class="arrow">' + (sortDir === 1 ? "▲" : "▼") + "</span>" : "";
+          return '<th class="' + (numericCols.has(c) ? "num" : "") + '" data-col="' + c + '">' +
+            escapeHtml(headers[c] || "(col " + (c + 1) + ")") + arrow + "</th>";
+        }).join("") + "</tr>";
+        drHead.querySelectorAll("th").forEach((th) => {
+          th.addEventListener("click", () => {
+            const c = Number(th.dataset.col);
+            if (sortCol === c) sortDir = -sortDir;
+            else { sortCol = c; sortDir = 1; }
+            render();
+          });
+        });
+      }
+
+      function renderBody() {
+        const cols = visibleColIndexes();
+        const data = filteredRows();
+        const total = rows.length;
+
+        if (!cols.length) {
+          drBody.innerHTML = '<tr><td class="empty">All columns are hidden — re-enable one above.</td></tr>';
+          rowCountEl.textContent = "";
+          capNote.textContent = "";
+          return;
+        }
+        if (!data.length) {
+          drBody.innerHTML = '<tr><td class="empty" colspan="' + cols.length + '">No rows match your filter.</td></tr>';
+        } else {
+          const shown = data.slice(0, RENDER_CAP);
+          drBody.innerHTML = shown.map((row) =>
+            "<tr>" + cols.map((c) =>
+              '<td class="' + (numericCols.has(c) ? "num" : "") + '" title="' +
+              escapeHtml(row[c] || "") + '">' + escapeHtml(row[c] || "") + "</td>"
+            ).join("") + "</tr>"
+          ).join("");
+        }
+        rowCountEl.textContent = data.length.toLocaleString() + " of " + total.toLocaleString() + " rows";
+        capNote.textContent = data.length > RENDER_CAP
+          ? "Showing first " + RENDER_CAP.toLocaleString() + " of " + data.length.toLocaleString() +
+            " matching rows. Stats, sort, copy and export still use the full set."
+          : "";
+      }
+
+      function render() {
+        renderHead();
+        renderBody();
+      }
+
+      // --- export / copy helpers ---
+      function buildRows(delimiter) {
+        const cols = visibleColIndexes();
+        const data = filteredRows();
+        const lines = [cols.map((c) => headers[c])];
+        data.forEach((row) => lines.push(cols.map((c) => row[c] == null ? "" : row[c])));
+        return lines.map((line) => line.map((v) => quoteField(v, delimiter)).join(delimiter)).join("\r\n");
+      }
+
+      // CSV/TSV field quoting: wrap in quotes if it contains the delimiter, quotes, or newlines.
+      function quoteField(v, delimiter) {
+        const s = String(v);
+        if (s.includes(delimiter) || s.includes('"') || s.includes("\n") || s.includes("\r")) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      exportBtn.addEventListener("click", () => {
+        if (!rows.length) return;
+        const csv = buildRows(",");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = loadedName + "-filtered.csv";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+
+      copyBtn.addEventListener("click", async () => {
+        if (!rows.length) return;
+        const tsv = buildRows("\t");
+        const original = copyBtn.textContent;
+        try {
+          await navigator.clipboard.writeText(tsv);
+          copyBtn.textContent = "Copied!";
+        } catch (e) {
+          copyBtn.textContent = "Copy failed";
+        }
+        setTimeout(() => { copyBtn.textContent = original; }, 1400);
+      });
+
+      clearBtn.addEventListener("click", reset);
+
+      function reset() {
+        headers = [];
+        rows = [];
+        numericCols = new Set();
+        hiddenCols = new Set();
+        sortCol = -1;
+        sortDir = 1;
+        loadedName = "data";
+        fileInput.value = "";
+        filterInput.value = "";
+        fileNameEl.textContent = "";
+        panel.style.display = "none";
+        drHead.innerHTML = "";
+        drBody.innerHTML = "";
+        statsBar.innerHTML = "";
+        colChecks.innerHTML = "";
+        capNote.textContent = "";
+        rowCountEl.textContent = "";
+      }
+
+      // --- load pipeline ---
+      function loadText(text, name) {
+        const parsed = parseCsv(text);
+        if (!parsed.length) {
+          fileNameEl.textContent = "That file appears to be empty.";
+          panel.style.display = "none";
+          return;
+        }
+        headers = parsed[0].map((h) => String(h));
+        const body = parsed.slice(1);
+        // Pad/truncate every row to the header width so the grid stays rectangular.
+        rows = body.map((r) => {
+          const out = r.slice(0, headers.length);
+          while (out.length < headers.length) out.push("");
+          return out;
+        });
+
+        hiddenCols = new Set();
+        sortCol = -1;
+        sortDir = 1;
+        filterInput.value = "";
+
+        detectNumericCols();
+        renderStats();
+        renderColChecks();
+        render();
+        panel.style.display = "block";
+
+        if (!rows.length) {
+          drBody.innerHTML = '<tr><td class="empty" colspan="' + headers.length +
+            '">This file has a header row but no data rows.</td></tr>';
+        }
+      }
+
+      function handleFile(file) {
+        if (!file) return;
+        loadedName = file.name.replace(/\.csv$/i, "").replace(/[^\w.-]+/g, "_") || "data";
+        fileNameEl.textContent = file.name + " · " + (file.size / 1024).toFixed(1) + " KB";
+        parseSpinner.style.display = "inline-block";
+        const reader = new FileReader();
+        reader.onload = () => {
+          const text = String(reader.result);
+          // Defer so the spinner paints before a large parse blocks the thread.
+          setTimeout(() => {
+            try { loadText(text, file.name); }
+            catch (e) { fileNameEl.textContent = "Could not parse that file: " + e.message; }
+            parseSpinner.style.display = "none";
+          }, 0);
+        };
+        reader.onerror = () => {
+          parseSpinner.style.display = "none";
+          fileNameEl.textContent = "Could not read that file.";
+        };
+        reader.readAsText(file);
+      }
+
+      // --- wire up inputs ---
+      fileInput.addEventListener("change", () => handleFile(fileInput.files[0]));
+      filterInput.addEventListener("input", renderBody);
+
+      ["dragenter", "dragover"].forEach((ev) =>
+        dropZone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropZone.classList.add("dragover");
+        })
+      );
+      ["dragleave", "dragend"].forEach((ev) =>
+        dropZone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropZone.classList.remove("dragover");
+        })
+      );
+      dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("dragover");
+        const file = e.dataTransfer && e.dataTransfer.files[0];
+        if (file) handleFile(file);
+      });
+    })();
+  </script>
+</body>
+</html>

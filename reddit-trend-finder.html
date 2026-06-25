@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trend Finder · Apify Tools</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #0f1117; --surface: #181b24; --surface-2: #1e222d; --border: #272b37;
+      --text: #d7dbe3; --muted: #8b91a1; --accent: #ff4500;
+      --grid: rgba(255, 69, 0, 0.05);
+      --ok: #4ade80; --warn: #f0a830; --err: #f87171; --info: #5eead4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6;
+      background-image:
+        repeating-linear-gradient(0deg, var(--grid) 0 1px, transparent 1px 40px),
+        repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 40px),
+        radial-gradient(ellipse at top, #161a24 0%, var(--bg) 55%);
+    }
+    h1 { font-family: "Barlow Condensed", sans-serif; font-size: 56px; font-weight: 700; line-height: 1; }
+    h2 { font-family: "Barlow Condensed", sans-serif; font-size: 22px; font-weight: 600; letter-spacing: 0.03em; }
+    main { max-width: 980px; margin: 0 auto; padding: 56px 32px 96px; }
+    .eyebrow { color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; font-size: 13px; }
+    .lead { color: var(--muted); margin: 14px 0 36px; max-width: 600px; font-size: 14px; }
+    code { color: var(--info); }
+    a.back { color: var(--accent); text-decoration: none; font-size: 13px; }
+    a.back:hover { text-decoration: underline; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-left: 3px solid var(--accent); border-radius: 12px; padding: 24px; margin-bottom: 24px;
+    }
+    label { display: block; font-size: 12px; color: var(--muted); letter-spacing: 0.08em;
+      text-transform: uppercase; margin: 0 0 7px; }
+    input, select {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 11px 13px; font-family: inherit; font-size: 14px; margin-bottom: 16px;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    .hint { font-size: 11px; color: var(--muted); margin: -10px 0 16px; }
+    .row { display: flex; gap: 16px; }
+    .row > div { flex: 1; }
+
+    button {
+      background: var(--accent); color: #0c0e14; border: none; border-radius: 8px;
+      padding: 11px 22px; font-family: inherit; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: filter 0.15s ease;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.1); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+
+    /* status badge */
+    .status-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; min-height: 26px; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700;
+      letter-spacing: 0.06em; padding: 4px 11px; border-radius: 999px; text-transform: uppercase;
+    }
+    .badge .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .badge.idle    { color: var(--muted);  background: #ffffff0d; }
+    .badge.running { color: var(--warn);   background: #f0a8301a; }
+    .badge.running .dot { animation: blink 1s infinite; }
+    .badge.done    { color: var(--ok);     background: #4ade801a; }
+    .badge.error   { color: var(--err);    background: #f871711a; }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+    .spinner {
+      width: 15px; height: 15px; border: 2px solid #ffffff33; border-top-color: var(--accent);
+      border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .meta { font-size: 12px; color: var(--muted); margin: 0; }
+
+    /* results table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th {
+      font-family: "Barlow Condensed", sans-serif; font-size: 14px; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--muted); background: var(--surface-2);
+      position: sticky; top: 0;
+    }
+    td.rank { color: var(--muted); font-weight: 700; width: 48px; }
+    td.num { color: var(--info); text-align: right; white-space: nowrap; }
+    td.sub { color: var(--accent); white-space: nowrap; }
+    td a { color: var(--text); text-decoration: none; }
+    td a:hover { color: var(--accent); text-decoration: underline; }
+    tr.top td { background: #ff45000d; }
+    tr.top td.rank { color: var(--accent); }
+    .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+    .export-actions { margin-left: auto; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="index.html">← back to dashboard</a>
+    <p class="eyebrow" style="margin-top: 24px">04 · Tool</p>
+    <h1>Trend Finder</h1>
+    <p class="lead">
+      Find trending Reddit posts by keyword. Results are fetched via
+      <code>GET /api/reddit/search</code>, which runs an Apify scraper server-side
+      (~15–30s) and returns clean post data. Browse the table, then export to CSV for trend
+      tracking and content research.
+    </p>
+
+    <div class="card">
+      <label for="query">Keyword / Topic</label>
+      <input id="query" type="text" placeholder="e.g. ai agents" />
+      <p class="hint">Be specific for better results.</p>
+
+      <div class="row">
+        <div>
+          <label for="sort">Sort</label>
+          <select id="sort">
+            <option value="relevance" selected>relevance</option>
+            <option value="hot">hot</option>
+            <option value="new">new</option>
+            <option value="top">top</option>
+          </select>
+        </div>
+        <div>
+          <label for="limit">Limit</label>
+          <select id="limit">
+            <option value="25" selected>25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </div>
+      </div>
+
+      <button id="runBtn">Run</button>
+    </div>
+
+    <div class="card">
+      <h2>Trending Posts</h2>
+      <div class="status-row" style="margin-top: 14px">
+        <span id="badge" class="badge idle"><span class="dot"></span> idle</span>
+        <span id="spinnerWrap" style="display:none"><span class="spinner"></span></span>
+        <span id="resultMeta" class="meta"></span>
+        <span class="export-actions">
+          <button id="exportBtn" class="ghost" disabled>Export CSV</button>
+        </span>
+      </div>
+      <div class="table-wrap">
+        <table id="resultsTable">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Title</th>
+              <th>Score</th>
+              <th>Comments</th>
+              <th>Subreddit</th>
+              <th>Link</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody">
+            <tr><td colspan="6" class="empty">Run a search to see trending posts here.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const BACKEND = "http://localhost:3001";
+    const runBtn = document.getElementById("runBtn");
+    const exportBtn = document.getElementById("exportBtn");
+    const badge = document.getElementById("badge");
+    const spinnerWrap = document.getElementById("spinnerWrap");
+    const resultMeta = document.getElementById("resultMeta");
+    const resultsBody = document.getElementById("resultsBody");
+
+    let currentResults = []; // mapped posts, used by CSV export
+
+    function setBadge(kind, text) {
+      badge.className = "badge " + kind;
+      badge.innerHTML = '<span class="dot"></span> ' + text;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[c]));
+    }
+
+    function renderRows(posts) {
+      if (!posts.length) {
+        resultsBody.innerHTML =
+          '<tr><td colspan="6" class="empty">No posts found. Try a different keyword.</td></tr>';
+        return;
+      }
+      resultsBody.innerHTML = posts.map((p, i) => {
+        const rank = i + 1;
+        const topClass = rank <= 3 ? ' class="top"' : "";
+        return (
+          "<tr" + topClass + ">" +
+          '<td class="rank">' + rank + "</td>" +
+          "<td>" + escapeHtml(p.title) + "</td>" +
+          '<td class="num">' + p.score.toLocaleString() + "</td>" +
+          '<td class="num">' + p.num_comments.toLocaleString() + "</td>" +
+          '<td class="sub">r/' + escapeHtml(p.subreddit) + "</td>" +
+          '<td><a href="' + escapeHtml(p.url) + '" target="_blank" rel="noopener">open ↗</a></td>' +
+          "</tr>"
+        );
+      }).join("");
+    }
+
+    function toCsv(posts) {
+      const headers = ["Rank", "Title", "Score", "Comments", "Subreddit", "Link"];
+      const q = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+      const lines = [headers.map(q).join(",")];
+      posts.forEach((p, i) => {
+        lines.push([i + 1, p.title, p.score, p.num_comments, "r/" + p.subreddit, p.url].map(q).join(","));
+      });
+      return lines.join("\r\n");
+    }
+
+    exportBtn.addEventListener("click", () => {
+      if (!currentResults.length) return;
+      const blob = new Blob([toCsv(currentResults)], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "reddit-trends.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    runBtn.addEventListener("click", async () => {
+      const q = document.getElementById("query").value.trim();
+      const sort = document.getElementById("sort").value;
+      const limit = document.getElementById("limit").value;
+      if (!q) { setBadge("error", "keyword required"); return; }
+
+      runBtn.disabled = true;
+      exportBtn.disabled = true;
+      spinnerWrap.style.display = "inline-block";
+      setBadge("running", "searching");
+      resultMeta.textContent = "";
+      resultsBody.innerHTML = '<tr><td colspan="6" class="empty">Fetching trending posts…</td></tr>';
+
+      const params = new URLSearchParams({ q, sort, limit });
+      let res, json;
+      try {
+        res = await fetch(BACKEND + "/api/reddit/search?" + params.toString());
+        json = await res.json();
+      } catch (e) {
+        setBadge("error", "network error");
+        spinnerWrap.style.display = "none";
+        runBtn.disabled = false;
+        resultsBody.innerHTML = '<tr><td colspan="6" class="empty">' + escapeHtml(String(e)) + "</td></tr>";
+        return;
+      }
+
+      spinnerWrap.style.display = "none";
+      runBtn.disabled = false;
+
+      const posts = json && Array.isArray(json.posts) ? json.posts : null;
+      if (!res.ok || !posts) {
+        setBadge("error", "request failed");
+        const msg = (json && json.error) || (json && json.message) || "Unexpected response from the server.";
+        resultsBody.innerHTML = '<tr><td colspan="6" class="empty">' + escapeHtml(msg) + "</td></tr>";
+        return;
+      }
+
+      currentResults = posts;
+      renderRows(currentResults);
+      setBadge("done", currentResults.length + " posts");
+      resultMeta.innerHTML = 'sort <code>' + escapeHtml(sort) + "</code> · limit <code>" + escapeHtml(limit) + "</code>";
+      exportBtn.disabled = currentResults.length === 0;
+    });
+  </script>
+</body>
+</html>

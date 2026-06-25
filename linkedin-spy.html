@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinkedIn Spy · Apify Tools</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #0f1117; --surface: #181b24; --surface-2: #1e222d; --border: #272b37;
+      --text: #d7dbe3; --muted: #8b91a1; --accent: #0a66c2;
+      --grid: rgba(10, 102, 194, 0.05);
+      --ok: #4ade80; --warn: #f0a830; --err: #f87171; --info: #5eead4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6;
+      background-image:
+        repeating-linear-gradient(0deg, var(--grid) 0 1px, transparent 1px 40px),
+        repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 40px),
+        radial-gradient(ellipse at top, #161a24 0%, var(--bg) 55%);
+    }
+    h1 { font-family: "Barlow Condensed", sans-serif; font-size: 56px; font-weight: 700; line-height: 1; }
+    h2 { font-family: "Barlow Condensed", sans-serif; font-size: 22px; font-weight: 600; letter-spacing: 0.03em; }
+    main { max-width: 980px; margin: 0 auto; padding: 56px 32px 96px; }
+    .eyebrow { color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; font-size: 13px; }
+    .lead { color: var(--muted); margin: 14px 0 36px; max-width: 600px; font-size: 14px; }
+    code { color: var(--info); }
+    a.back { color: var(--accent); text-decoration: none; font-size: 13px; }
+    a.back:hover { text-decoration: underline; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-left: 3px solid var(--accent); border-radius: 12px; padding: 24px; margin-bottom: 24px;
+    }
+    label { display: block; font-size: 12px; color: var(--muted); letter-spacing: 0.08em;
+      text-transform: uppercase; margin: 0 0 7px; }
+    input, select {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 11px 13px; font-family: inherit; font-size: 14px; margin-bottom: 16px;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    .hint { font-size: 11px; color: var(--muted); margin: -10px 0 16px; }
+    .row { display: flex; gap: 16px; }
+    .row > div { flex: 1; }
+
+    button {
+      background: var(--accent); color: #0c0e14; border: none; border-radius: 8px;
+      padding: 11px 22px; font-family: inherit; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: filter 0.15s ease;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.1); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+
+    /* status badge */
+    .status-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; min-height: 26px; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700;
+      letter-spacing: 0.06em; padding: 4px 11px; border-radius: 999px; text-transform: uppercase;
+    }
+    .badge .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .badge.idle    { color: var(--muted);  background: #ffffff0d; }
+    .badge.running { color: var(--warn);   background: #f0a8301a; }
+    .badge.running .dot { animation: blink 1s infinite; }
+    .badge.done    { color: var(--ok);     background: #4ade801a; }
+    .badge.error   { color: var(--err);    background: #f871711a; }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+    .spinner {
+      width: 15px; height: 15px; border: 2px solid #ffffff33; border-top-color: var(--accent);
+      border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .meta { font-size: 12px; color: var(--muted); margin: 0; }
+    .export-actions { margin-left: auto; }
+    .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+
+    /* results cards */
+    .post-grid { display: grid; gap: 16px; }
+    .post-card {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-left: 3px solid var(--accent); border-radius: 10px;
+      padding: 16px 18px; transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .post-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .post-card .author { font-weight: 700; font-size: 15px; color: var(--text); margin-bottom: 8px; }
+    .post-card .text {
+      color: var(--muted); font-size: 13.5px; line-height: 1.5;
+      display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .post-card .actions { display: flex; gap: 10px; margin-top: 14px; }
+    .post-card .actions button, .post-card .actions a {
+      font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
+      padding: 6px 14px; border-radius: 8px; cursor: pointer; text-decoration: none;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    }
+    .post-card .actions button:hover, .post-card .actions a:hover { border-color: var(--accent); color: var(--accent); }
+    .copied { color: var(--ok) !important; border-color: var(--ok) !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="index.html">← back to dashboard</a>
+    <p class="eyebrow" style="margin-top: 24px">06 · Tool</p>
+    <h1>LinkedIn Spy</h1>
+    <p class="lead">
+      Find real LinkedIn posts by keyword or hashtag and study what makes them work — hooks,
+      writing style, and structure. Results are fetched via
+      <code>GET /api/linkedin/search</code>, which uses Firecrawl to search
+      <code>site:linkedin.com/posts</code> server-side (~10–30s). Copy any post's text to reuse
+      its structure, or export everything to CSV for deeper analysis.
+    </p>
+
+    <div class="card">
+      <label for="query">Keyword / Hashtag</label>
+      <input id="query" type="text" placeholder="e.g. AI automation, #marketingtips" />
+      <p class="hint">Be specific for better results. Try a topic or a hashtag.</p>
+
+      <div class="row">
+        <div>
+          <label for="limit">Posts to analyze</label>
+          <select id="limit">
+            <option value="10" selected>10</option>
+            <option value="20">20</option>
+            <option value="50">50</option>
+          </select>
+        </div>
+      </div>
+
+      <button id="runBtn">Spy</button>
+    </div>
+
+    <div class="card">
+      <h2>Results</h2>
+      <div class="status-row" style="margin-top: 14px">
+        <span id="badge" class="badge idle"><span class="dot"></span> idle</span>
+        <span id="spinnerWrap" style="display:none"><span class="spinner"></span></span>
+        <span id="resultMeta" class="meta"></span>
+        <span class="export-actions">
+          <button id="exportBtn" class="ghost" disabled>Export CSV</button>
+        </span>
+      </div>
+
+      <div id="results" class="post-grid">
+        <p class="empty">Enter a keyword or hashtag and click Spy to see LinkedIn posts here.</p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const BACKEND = "http://localhost:3001";
+    const runBtn = document.getElementById("runBtn");
+    const exportBtn = document.getElementById("exportBtn");
+    const badge = document.getElementById("badge");
+    const spinnerWrap = document.getElementById("spinnerWrap");
+    const resultMeta = document.getElementById("resultMeta");
+    const results = document.getElementById("results");
+
+    let currentResults = []; // mapped posts, used by Copy Text + CSV export
+
+    function setBadge(kind, text) {
+      badge.className = "badge " + kind;
+      badge.innerHTML = '<span class="dot"></span> ' + text;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[c]));
+    }
+
+    function renderCards(items) {
+      if (!items.length) {
+        results.innerHTML = '<p class="empty">No posts found. Try a different keyword.</p>';
+        return;
+      }
+      results.innerHTML = items.map((it, i) => (
+        '<div class="post-card">' +
+          '<div class="author">' + escapeHtml(it.authorName) + '</div>' +
+          '<div class="text">' + escapeHtml(it.text || '(no text)') + '</div>' +
+          '<div class="actions">' +
+            '<button class="copyBtn" data-i="' + i + '">Copy Text</button>' +
+            (it.url ? '<a href="' + escapeHtml(it.url) + '" target="_blank" rel="noopener">Open ↗</a>' : '') +
+          '</div>' +
+        '</div>'
+      )).join("");
+    }
+
+    // Copy Text — copies the full (untruncated) post text via event delegation
+    results.addEventListener("click", (e) => {
+      const btn = e.target.closest(".copyBtn");
+      if (!btn) return;
+      const item = currentResults[Number(btn.dataset.i)];
+      if (!item) return;
+      navigator.clipboard.writeText(item.text || "").then(() => {
+        const original = btn.textContent;
+        btn.textContent = "Copied!";
+        btn.classList.add("copied");
+        setTimeout(() => {
+          btn.textContent = original;
+          btn.classList.remove("copied");
+        }, 1400);
+      });
+    });
+
+    function toCsv(items) {
+      const headers = ["Author", "Text", "URL"];
+      const q = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+      const lines = [headers.map(q).join(",")];
+      items.forEach((it) => lines.push([it.authorName, it.text, it.url].map(q).join(",")));
+      return lines.join("\r\n");
+    }
+
+    exportBtn.addEventListener("click", () => {
+      if (!currentResults.length) return;
+      const blob = new Blob([toCsv(currentResults)], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "linkedin-spy.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    async function search() {
+      const q = document.getElementById("query").value.trim();
+      const limit = document.getElementById("limit").value;
+      if (!q) { setBadge("error", "keyword required"); return; }
+
+      runBtn.disabled = true;
+      exportBtn.disabled = true;
+      spinnerWrap.style.display = "inline-block";
+      setBadge("running", "searching");
+      resultMeta.textContent = "";
+      results.innerHTML = '<p class="empty">Searching LinkedIn… this can take 10–30s.</p>';
+
+      const params = new URLSearchParams({ q, limit });
+
+      let res, json;
+      try {
+        res = await fetch(BACKEND + "/api/linkedin/search?" + params.toString());
+        json = await res.json();
+      } catch (e) {
+        setBadge("error", "network error");
+        spinnerWrap.style.display = "none";
+        runBtn.disabled = false;
+        results.innerHTML = '<p class="empty">' + escapeHtml(String(e)) + "</p>";
+        return;
+      }
+
+      spinnerWrap.style.display = "none";
+      runBtn.disabled = false;
+
+      const items = json && Array.isArray(json.items) ? json.items : null;
+      if (!res.ok || !items) {
+        setBadge("error", "request failed");
+        const msg = (json && json.error) || (json && json.message) || "Unexpected response from the server.";
+        results.innerHTML = '<p class="empty">' + escapeHtml(msg) + "</p>";
+        return;
+      }
+
+      currentResults = items;
+      renderCards(currentResults);
+      setBadge("done", currentResults.length + " posts");
+      resultMeta.innerHTML = "query <code>" + escapeHtml(q) + "</code> · limit <code>" + escapeHtml(limit) + "</code>";
+      exportBtn.disabled = currentResults.length === 0;
+    }
+
+    runBtn.addEventListener("click", search);
+    document.getElementById("query").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") search();
+    });
+  </script>
+</body>
+</html>

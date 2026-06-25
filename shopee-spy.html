@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shopee Spy · Apify Tools</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #0f1117; --surface: #181b24; --surface-2: #1e222d; --border: #272b37;
+      --text: #d7dbe3; --muted: #8b91a1; --accent: #ee4d2d;
+      --grid: rgba(238, 77, 45, 0.05);
+      --ok: #4ade80; --warn: #f0a830; --err: #f87171; --info: #5eead4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6;
+      background-image:
+        repeating-linear-gradient(0deg, var(--grid) 0 1px, transparent 1px 40px),
+        repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 40px),
+        radial-gradient(ellipse at top, #161a24 0%, var(--bg) 55%);
+    }
+    h1 { font-family: "Barlow Condensed", sans-serif; font-size: 56px; font-weight: 700; line-height: 1; }
+    h2 { font-family: "Barlow Condensed", sans-serif; font-size: 22px; font-weight: 600; letter-spacing: 0.03em; }
+    main { max-width: 980px; margin: 0 auto; padding: 56px 32px 96px; }
+    .eyebrow { color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; font-size: 13px; }
+    .lead { color: var(--muted); margin: 14px 0 36px; max-width: 600px; font-size: 14px; }
+    code { color: var(--info); }
+    a.back { color: var(--accent); text-decoration: none; font-size: 13px; }
+    a.back:hover { text-decoration: underline; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-left: 3px solid var(--accent); border-radius: 12px; padding: 24px; margin-bottom: 24px;
+    }
+    label { display: block; font-size: 12px; color: var(--muted); letter-spacing: 0.08em;
+      text-transform: uppercase; margin: 0 0 7px; }
+    input, select {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 11px 13px; font-family: inherit; font-size: 14px; margin-bottom: 16px;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    .hint { font-size: 11px; color: var(--muted); margin: -10px 0 16px; }
+    .row { display: flex; gap: 16px; }
+    .row > div { flex: 1; }
+
+    button {
+      background: var(--accent); color: #0c0e14; border: none; border-radius: 8px;
+      padding: 11px 22px; font-family: inherit; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: filter 0.15s ease;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.1); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+
+    /* view toggle */
+    .view-toggle { display: flex; gap: 8px; margin-bottom: 16px; }
+    .view-toggle button { font-size: 12px; padding: 7px 16px; }
+    .view-toggle .active { background: var(--accent); color: #0c0e14; border-color: var(--accent); }
+
+    /* status badge */
+    .status-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; min-height: 26px; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700;
+      letter-spacing: 0.06em; padding: 4px 11px; border-radius: 999px; text-transform: uppercase;
+    }
+    .badge .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .badge.idle    { color: var(--muted);  background: #ffffff0d; }
+    .badge.running { color: var(--warn);   background: #f0a8301a; }
+    .badge.running .dot { animation: blink 1s infinite; }
+    .badge.done    { color: var(--ok);     background: #4ade801a; }
+    .badge.error   { color: var(--err);    background: #f871711a; }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+    .spinner {
+      width: 15px; height: 15px; border: 2px solid #ffffff33; border-top-color: var(--accent);
+      border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .meta { font-size: 12px; color: var(--muted); margin: 0; }
+    .export-actions { margin-left: auto; }
+    .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+
+    /* results table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th {
+      font-family: "Barlow Condensed", sans-serif; font-size: 14px; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--muted); background: var(--surface-2);
+      position: sticky; top: 0;
+    }
+    td.rank { color: var(--muted); font-weight: 700; width: 48px; }
+    td.num { color: var(--info); text-align: right; white-space: nowrap; }
+    td.dim { color: var(--muted); }
+    td a { color: var(--text); text-decoration: none; }
+    td a:hover { color: var(--accent); text-decoration: underline; }
+    tr.top td { background: #ee4d2d0d; }
+    tr.top td.rank { color: var(--accent); }
+    .best-tag {
+      display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
+      color: var(--ok); background: #4ade801a; border-radius: 6px; padding: 1px 7px; margin-left: 8px;
+      text-transform: uppercase; vertical-align: middle;
+    }
+
+    /* results cards */
+    .post-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .post-card {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-left: 3px solid var(--accent); border-radius: 10px;
+      padding: 16px 18px; transition: transform 0.15s ease, border-color 0.15s ease;
+      display: flex; flex-direction: column;
+    }
+    .post-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .post-card.best { border-color: var(--ok); border-left-color: var(--ok); }
+    .post-card .name {
+      font-weight: 700; font-size: 14.5px; color: var(--text); margin-bottom: 8px;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .post-card .price { color: var(--accent); font-weight: 700; font-size: 16px; margin-bottom: 10px; }
+    .post-card .text {
+      color: var(--muted); font-size: 13px; line-height: 1.5;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .post-card .actions { display: flex; gap: 10px; margin-top: 14px; }
+    .post-card .actions a {
+      font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
+      padding: 6px 14px; border-radius: 8px; cursor: pointer; text-decoration: none;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    }
+    .post-card .actions a:hover { border-color: var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="index.html">← back to dashboard</a>
+    <p class="eyebrow" style="margin-top: 24px">07 · Tool</p>
+    <h1>Shopee Spy</h1>
+    <p class="lead">
+      Find real Shopee Philippines product listings by keyword and study product names,
+      prices, and selling angles for research, sourcing, and competitor analysis. Results are
+      fetched via <code>GET /api/shopee/search</code>, which uses Firecrawl to search
+      <code>site:shopee.ph</code> server-side (~10–30s). Switch between table and card views,
+      sort by price, and export everything to CSV.
+    </p>
+
+    <div class="card">
+      <label for="query">Product Keyword</label>
+      <input id="query" type="text" placeholder="e.g. wireless earbuds, mini fan Philippines" />
+      <p class="hint">Be specific for better results. Try a product type or niche.</p>
+
+      <div class="row">
+        <div>
+          <label for="sort">Sort</label>
+          <select id="sort">
+            <option value="relevance" selected>relevance</option>
+            <option value="price-asc">price: low → high</option>
+            <option value="price-desc">price: high → low</option>
+          </select>
+        </div>
+      </div>
+
+      <button id="runBtn">Scrape</button>
+    </div>
+
+    <div class="card">
+      <h2>Products</h2>
+      <div class="status-row" style="margin-top: 14px">
+        <span id="badge" class="badge idle"><span class="dot"></span> idle</span>
+        <span id="spinnerWrap" style="display:none"><span class="spinner"></span></span>
+        <span id="resultMeta" class="meta"></span>
+        <span class="export-actions">
+          <button id="exportBtn" class="ghost" disabled>Export CSV</button>
+        </span>
+      </div>
+
+      <div class="view-toggle">
+        <button id="tableViewBtn" class="ghost active">Table</button>
+        <button id="cardViewBtn" class="ghost">Card grid</button>
+      </div>
+
+      <div id="tableWrap" class="table-wrap">
+        <table id="resultsTable">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Product Name</th>
+              <th>Price (₱)</th>
+              <th>Description</th>
+              <th>Link</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody">
+            <tr><td colspan="5" class="empty">Enter a keyword and click Scrape to see Shopee listings here.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="cardWrap" class="post-grid" style="display:none">
+        <p class="empty">Enter a keyword and click Scrape to see Shopee listings here.</p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const BACKEND = "http://localhost:3001";
+    const runBtn = document.getElementById("runBtn");
+    const exportBtn = document.getElementById("exportBtn");
+    const badge = document.getElementById("badge");
+    const spinnerWrap = document.getElementById("spinnerWrap");
+    const resultMeta = document.getElementById("resultMeta");
+    const sortSel = document.getElementById("sort");
+    const tableWrap = document.getElementById("tableWrap");
+    const cardWrap = document.getElementById("cardWrap");
+    const resultsBody = document.getElementById("resultsBody");
+    const tableViewBtn = document.getElementById("tableViewBtn");
+    const cardViewBtn = document.getElementById("cardViewBtn");
+
+    let currentResults = []; // mapped products, used by render + CSV export
+    let view = "table"; // "table" | "card"
+
+    function setBadge(kind, text) {
+      badge.className = "badge " + kind;
+      badge.innerHTML = '<span class="dot"></span> ' + text;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[c]));
+    }
+
+    // Parse "₱1,299.00" → 1299. Returns NaN when no usable price.
+    function priceNum(p) {
+      const n = parseFloat(String(p || "").replace(/[^\d.]/g, ""));
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    // Index of the lowest-priced item (best price), or -1 if none priced.
+    function bestPriceIndex(items) {
+      let best = -1, bestVal = Infinity;
+      items.forEach((it, i) => {
+        const v = priceNum(it.price);
+        if (Number.isFinite(v) && v > 0 && v < bestVal) { bestVal = v; best = i; }
+      });
+      return best;
+    }
+
+    function sortedResults() {
+      const mode = sortSel.value;
+      if (mode === "relevance") return currentResults.slice();
+      const dir = mode === "price-asc" ? 1 : -1;
+      return currentResults.slice().sort((a, b) => {
+        const av = priceNum(a.price), bv = priceNum(b.price);
+        // items without a price always sink to the bottom
+        if (!Number.isFinite(av) && !Number.isFinite(bv)) return 0;
+        if (!Number.isFinite(av)) return 1;
+        if (!Number.isFinite(bv)) return -1;
+        return (av - bv) * dir;
+      });
+    }
+
+    function renderTable(items) {
+      if (!items.length) {
+        resultsBody.innerHTML = '<tr><td colspan="5" class="empty">No products found. Try a different keyword.</td></tr>';
+        return;
+      }
+      const best = bestPriceIndex(items);
+      resultsBody.innerHTML = items.map((it, i) => (
+        '<tr' + (i === best ? ' class="top"' : '') + '>' +
+          '<td class="rank">' + (i + 1) + '</td>' +
+          '<td>' + escapeHtml(it.name) + (i === best ? ' <span class="best-tag">best price</span>' : '') + '</td>' +
+          '<td class="num">' + escapeHtml(it.price || '—') + '</td>' +
+          '<td class="dim">' + escapeHtml(it.description || '') + '</td>' +
+          '<td>' + (it.url ? '<a href="' + escapeHtml(it.url) + '" target="_blank" rel="noopener">Open ↗</a>' : '—') + '</td>' +
+        '</tr>'
+      )).join("");
+    }
+
+    function renderCards(items) {
+      if (!items.length) {
+        cardWrap.innerHTML = '<p class="empty">No products found. Try a different keyword.</p>';
+        return;
+      }
+      const best = bestPriceIndex(items);
+      cardWrap.innerHTML = items.map((it, i) => (
+        '<div class="post-card' + (i === best ? ' best' : '') + '">' +
+          '<div class="name">' + escapeHtml(it.name) + '</div>' +
+          '<div class="price">' + escapeHtml(it.price || '—') +
+            (i === best ? ' <span class="best-tag">best price</span>' : '') + '</div>' +
+          '<div class="text">' + escapeHtml(it.description || '(no description)') + '</div>' +
+          '<div class="actions">' +
+            (it.url ? '<a href="' + escapeHtml(it.url) + '" target="_blank" rel="noopener">Open ↗</a>' : '') +
+          '</div>' +
+        '</div>'
+      )).join("");
+    }
+
+    function render() {
+      const items = sortedResults();
+      if (view === "table") renderTable(items);
+      else renderCards(items);
+    }
+
+    function setView(next) {
+      view = next;
+      tableViewBtn.classList.toggle("active", view === "table");
+      cardViewBtn.classList.toggle("active", view === "card");
+      tableWrap.style.display = view === "table" ? "block" : "none";
+      cardWrap.style.display = view === "card" ? "grid" : "none";
+      render();
+    }
+
+    tableViewBtn.addEventListener("click", () => setView("table"));
+    cardViewBtn.addEventListener("click", () => setView("card"));
+    sortSel.addEventListener("change", render);
+
+    function toCsv(items) {
+      const headers = ["Rank", "Name", "Price", "URL"];
+      const q = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+      const lines = [headers.map(q).join(",")];
+      items.forEach((it, i) => lines.push([i + 1, it.name, it.price, it.url].map(q).join(",")));
+      return lines.join("\r\n");
+    }
+
+    exportBtn.addEventListener("click", () => {
+      if (!currentResults.length) return;
+      const blob = new Blob([toCsv(sortedResults())], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "shopee-spy.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    async function search() {
+      const q = document.getElementById("query").value.trim();
+      if (!q) { setBadge("error", "keyword required"); return; }
+
+      runBtn.disabled = true;
+      exportBtn.disabled = true;
+      spinnerWrap.style.display = "inline-block";
+      setBadge("running", "scraping");
+      resultMeta.textContent = "";
+      const loading = 'Scraping Shopee… this can take 10–30s.';
+      resultsBody.innerHTML = '<tr><td colspan="5" class="empty">' + loading + '</td></tr>';
+      cardWrap.innerHTML = '<p class="empty">' + loading + '</p>';
+
+      const params = new URLSearchParams({ q });
+
+      let res, json;
+      try {
+        res = await fetch(BACKEND + "/api/shopee/search?" + params.toString());
+        json = await res.json();
+      } catch (e) {
+        setBadge("error", "network error");
+        spinnerWrap.style.display = "none";
+        runBtn.disabled = false;
+        resultsBody.innerHTML = '<tr><td colspan="5" class="empty">' + escapeHtml(String(e)) + "</td></tr>";
+        cardWrap.innerHTML = '<p class="empty">' + escapeHtml(String(e)) + "</p>";
+        return;
+      }
+
+      spinnerWrap.style.display = "none";
+      runBtn.disabled = false;
+
+      const items = json && Array.isArray(json.items) ? json.items : null;
+      if (!res.ok || !items) {
+        setBadge("error", "request failed");
+        const msg = (json && json.error) || (json && json.message) || "Unexpected response from the server.";
+        resultsBody.innerHTML = '<tr><td colspan="5" class="empty">' + escapeHtml(msg) + "</td></tr>";
+        cardWrap.innerHTML = '<p class="empty">' + escapeHtml(msg) + "</p>";
+        return;
+      }
+
+      currentResults = items;
+      render();
+      setBadge("done", currentResults.length + " products");
+      resultMeta.innerHTML = "query <code>" + escapeHtml(q) + "</code> · " + currentResults.length + " listings";
+      exportBtn.disabled = currentResults.length === 0;
+    }
+
+    runBtn.addEventListener("click", search);
+    document.getElementById("query").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") search();
+    });
+  </script>
+</body>
+</html>

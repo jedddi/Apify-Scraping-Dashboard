@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Spy · Apify Tools</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #0f1117; --surface: #181b24; --surface-2: #1e222d; --border: #272b37;
+      --text: #d7dbe3; --muted: #8b91a1; --accent: #ff0000;
+      --grid: rgba(255, 0, 0, 0.05);
+      --ok: #4ade80; --warn: #f0a830; --err: #f87171; --info: #5eead4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6;
+      background-image:
+        repeating-linear-gradient(0deg, var(--grid) 0 1px, transparent 1px 40px),
+        repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 40px),
+        radial-gradient(ellipse at top, #161a24 0%, var(--bg) 55%);
+    }
+    h1 { font-family: "Barlow Condensed", sans-serif; font-size: 56px; font-weight: 700; line-height: 1; }
+    h2 { font-family: "Barlow Condensed", sans-serif; font-size: 22px; font-weight: 600; letter-spacing: 0.03em; }
+    main { max-width: 980px; margin: 0 auto; padding: 56px 32px 96px; }
+    .eyebrow { color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; font-size: 13px; }
+    .lead { color: var(--muted); margin: 14px 0 36px; max-width: 600px; font-size: 14px; }
+    code { color: var(--info); }
+    a.back { color: var(--accent); text-decoration: none; font-size: 13px; }
+    a.back:hover { text-decoration: underline; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-left: 3px solid var(--accent); border-radius: 12px; padding: 24px; margin-bottom: 24px;
+    }
+    label { display: block; font-size: 12px; color: var(--muted); letter-spacing: 0.08em;
+      text-transform: uppercase; margin: 0 0 7px; }
+    input {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 11px 13px; font-family: inherit; font-size: 14px; margin-bottom: 16px;
+    }
+    input:focus { outline: none; border-color: var(--accent); }
+    .hint { font-size: 11px; color: var(--muted); margin: -10px 0 16px; }
+
+    button {
+      background: var(--accent); color: #0c0e14; border: none; border-radius: 8px;
+      padding: 11px 22px; font-family: inherit; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: filter 0.15s ease;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.1); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+
+    /* trending chip row */
+    .chip-row { margin-bottom: 18px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 7px; background: transparent;
+      color: var(--accent); border: 1px solid var(--accent); border-radius: 999px;
+      padding: 6px 16px; font-family: inherit; font-size: 12px; font-weight: 700;
+      letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .chip:hover:not(:disabled) { background: #ff00001a; }
+    .chip:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* stats bar */
+    .stats {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px;
+    }
+    @media (max-width: 640px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    .stat {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .stat .k { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+    .stat .v {
+      font-family: "Barlow Condensed", sans-serif; font-size: 30px; font-weight: 700;
+      color: var(--accent); line-height: 1.1; margin-top: 4px;
+    }
+
+    /* status badge */
+    .status-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; min-height: 26px; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700;
+      letter-spacing: 0.06em; padding: 4px 11px; border-radius: 999px; text-transform: uppercase;
+    }
+    .badge .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .badge.idle    { color: var(--muted);  background: #ffffff0d; }
+    .badge.running { color: var(--warn);   background: #f0a8301a; }
+    .badge.running .dot { animation: blink 1s infinite; }
+    .badge.done    { color: var(--ok);     background: #4ade801a; }
+    .badge.error   { color: var(--err);    background: #f871711a; }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+    .spinner {
+      width: 15px; height: 15px; border: 2px solid #ffffff33; border-top-color: var(--accent);
+      border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .meta { font-size: 12px; color: var(--muted); margin: 0; }
+
+    /* results table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th {
+      font-family: "Barlow Condensed", sans-serif; font-size: 14px; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--muted); background: var(--surface-2);
+      position: sticky; top: 0;
+    }
+    td.rank { color: var(--muted); font-weight: 700; width: 48px; }
+    td.num { color: var(--info); text-align: right; white-space: nowrap; }
+    td.chan { color: var(--accent); white-space: nowrap; }
+    td.dim { color: var(--muted); white-space: nowrap; }
+    td a { color: var(--text); text-decoration: none; }
+    td a:hover { color: var(--accent); text-decoration: underline; }
+    tr.top td { background: #ff00000d; }
+    tr.top td.rank { color: var(--accent); }
+    .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+    .export-actions { margin-left: auto; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="index.html">← back to dashboard</a>
+    <p class="eyebrow" style="margin-top: 24px">05 · Tool</p>
+    <h1>YouTube Spy</h1>
+    <p class="lead">
+      Find high-performing YouTube videos in any niche, ranked by view count. Search for
+      <strong>all-time</strong> top videos, or hit <strong>Trending Now</strong> for what's
+      gone viral <strong>this week</strong>. Results are fetched via
+      <code>GET /api/youtube/search</code>, which scrapes YouTube server-side with Firecrawl
+      (~10–20s). Browse the ranked table, then export to CSV for content planning and research.
+    </p>
+
+    <div class="card">
+      <div class="chip-row">
+        <button id="trendingBtn" class="chip">🔥 Trending Now</button>
+      </div>
+      <label for="query">Keyword / Niche</label>
+      <input id="query" type="text" placeholder="e.g. ai agents" />
+      <p class="hint">Be specific for better results. <strong>Scrape</strong> = top videos of all time; <strong>Trending Now</strong> = top videos uploaded this week. Both need a keyword.</p>
+      <button id="runBtn">Scrape</button>
+    </div>
+
+    <div class="card">
+      <h2>Results</h2>
+      <div class="status-row" style="margin-top: 14px">
+        <span id="badge" class="badge idle"><span class="dot"></span> idle</span>
+        <span id="spinnerWrap" style="display:none"><span class="spinner"></span></span>
+        <span id="resultMeta" class="meta"></span>
+        <span class="export-actions">
+          <button id="exportBtn" class="ghost" disabled>Export CSV</button>
+        </span>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="k">Total Videos</div><div class="v" id="statCount">—</div></div>
+        <div class="stat"><div class="k">Total Views</div><div class="v" id="statViews">—</div></div>
+        <div class="stat"><div class="k">Top Video Views</div><div class="v" id="statTop">—</div></div>
+        <div class="stat"><div class="k">Unique Channels</div><div class="v" id="statChannels">—</div></div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="resultsTable">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Title</th>
+              <th>Views</th>
+              <th>Channel</th>
+              <th>Duration</th>
+              <th>Date</th>
+              <th>Link</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody">
+            <tr><td colspan="7" class="empty">Run a search or click Trending Now to see videos here.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const BACKEND = "http://localhost:3001";
+    const runBtn = document.getElementById("runBtn");
+    const trendingBtn = document.getElementById("trendingBtn");
+    const exportBtn = document.getElementById("exportBtn");
+    const badge = document.getElementById("badge");
+    const spinnerWrap = document.getElementById("spinnerWrap");
+    const resultMeta = document.getElementById("resultMeta");
+    const resultsBody = document.getElementById("resultsBody");
+    const statCount = document.getElementById("statCount");
+    const statViews = document.getElementById("statViews");
+    const statTop = document.getElementById("statTop");
+    const statChannels = document.getElementById("statChannels");
+
+    let currentResults = []; // mapped videos, used by CSV export
+
+    function setBadge(kind, text) {
+      badge.className = "badge " + kind;
+      badge.innerHTML = '<span class="dot"></span> ' + text;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[c]));
+    }
+
+    function setStats(videos) {
+      const totalViews = videos.reduce((s, v) => s + (v.views || 0), 0);
+      const topViews = videos.reduce((m, v) => Math.max(m, v.views || 0), 0);
+      const channels = new Set(videos.map((v) => v.channel).filter(Boolean));
+      statCount.textContent = videos.length.toLocaleString();
+      statViews.textContent = totalViews.toLocaleString();
+      statTop.textContent = topViews.toLocaleString();
+      statChannels.textContent = channels.size.toLocaleString();
+    }
+
+    function clearStats() {
+      statCount.textContent = "—";
+      statViews.textContent = "—";
+      statTop.textContent = "—";
+      statChannels.textContent = "—";
+    }
+
+    function renderRows(videos) {
+      if (!videos.length) {
+        resultsBody.innerHTML =
+          '<tr><td colspan="7" class="empty">No videos found. Try a different keyword.</td></tr>';
+        return;
+      }
+      resultsBody.innerHTML = videos.map((v, i) => {
+        const rank = i + 1;
+        const topClass = rank <= 3 ? ' class="top"' : "";
+        const link = v.url
+          ? '<a href="' + escapeHtml(v.url) + '" target="_blank" rel="noopener">open ↗</a>'
+          : "—";
+        return (
+          "<tr" + topClass + ">" +
+          '<td class="rank">' + rank + "</td>" +
+          "<td>" + escapeHtml(v.title) + "</td>" +
+          '<td class="num">' + (v.views || 0).toLocaleString() + "</td>" +
+          '<td class="chan">' + escapeHtml(v.channel || "—") + "</td>" +
+          '<td class="dim">' + escapeHtml(v.duration || "—") + "</td>" +
+          '<td class="dim">' + escapeHtml(v.published || "—") + "</td>" +
+          "<td>" + link + "</td>" +
+          "</tr>"
+        );
+      }).join("");
+    }
+
+    function toCsv(videos) {
+      const headers = ["Rank", "Title", "Views", "Channel", "Duration", "Date", "URL"];
+      const q = (val) => '"' + String(val).replace(/"/g, '""') + '"';
+      const lines = [headers.map(q).join(",")];
+      videos.forEach((v, i) => {
+        lines.push([i + 1, v.title, v.views || 0, v.channel, v.duration, v.published, v.url].map(q).join(","));
+      });
+      return lines.join("\r\n");
+    }
+
+    exportBtn.addEventListener("click", () => {
+      if (!currentResults.length) return;
+      const blob = new Blob([toCsv(currentResults)], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "youtube-spy.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    async function search(mode) {
+      const q = document.getElementById("query").value.trim();
+      if (!q) { setBadge("error", "keyword required"); return; }
+
+      runBtn.disabled = true;
+      trendingBtn.disabled = true;
+      exportBtn.disabled = true;
+      spinnerWrap.style.display = "inline-block";
+      setBadge("running", mode === "trending" ? "scraping trending" : "scraping");
+      resultMeta.textContent = "";
+      clearStats();
+      resultsBody.innerHTML = '<tr><td colspan="7" class="empty">Scraping YouTube… this can take 10–20s.</td></tr>';
+
+      const params = new URLSearchParams({ mode, q });
+
+      let res, json;
+      try {
+        res = await fetch(BACKEND + "/api/youtube/search?" + params.toString());
+        json = await res.json();
+      } catch (e) {
+        setBadge("error", "network error");
+        spinnerWrap.style.display = "none";
+        runBtn.disabled = false;
+        trendingBtn.disabled = false;
+        resultsBody.innerHTML = '<tr><td colspan="7" class="empty">' + escapeHtml(String(e)) + "</td></tr>";
+        return;
+      }
+
+      spinnerWrap.style.display = "none";
+      runBtn.disabled = false;
+      trendingBtn.disabled = false;
+
+      const videos = json && Array.isArray(json.videos) ? json.videos : null;
+      if (!res.ok || !videos) {
+        setBadge("error", "request failed");
+        const msg = (json && json.error) || (json && json.message) || "Unexpected response from the server.";
+        resultsBody.innerHTML = '<tr><td colspan="7" class="empty">' + escapeHtml(msg) + "</td></tr>";
+        return;
+      }
+
+      currentResults = videos;
+      renderRows(currentResults);
+      setStats(currentResults);
+      setBadge("done", currentResults.length + " videos");
+      resultMeta.innerHTML = "sorted by <code>views</code> · " +
+        (mode === "trending" ? "uploaded <code>this week</code>" : "<code>all time</code>");
+      exportBtn.disabled = currentResults.length === 0;
+    }
+
+    runBtn.addEventListener("click", () => search("keyword"));
+    trendingBtn.addEventListener("click", () => search("trending"));
+    document.getElementById("query").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") search("keyword");
+    });
+  </script>
+</body>
+</html>
